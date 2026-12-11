@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Performance Analyzer</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; padding: 20px; }
+        .container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); width: 100%; max-width: 800px; }
+        h2 { color: #333; text-align: center; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        input { padding: 12px; border: 1px solid #ddd; border-radius: 6px; flex: 1; min-width: 150px; }
+        button { padding: 12px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-add { background-color: #28a745; color: white; }
+        .btn-add:hover { background-color: #218838; }
+        .btn-del { background-color: #dc3545; color: white; padding: 6px 12px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 15px; border-bottom: 1px solid #eee; text-align: left; }
+        th { background-color: #007bff; color: white; }
+        .grade-box { padding: 4px 8px; border-radius: 4px; background: #e9ecef; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Student Performance Analyzer</h2>
+    
+    <div class="input-group">
+        <input type="text" id="name" placeholder="Student Name">
+        <input type="text" id="subject" placeholder="Subject">
+        <input type="number" id="marks" placeholder="Marks">
+        <button class="btn-add" onclick="saveData()">Add Record</button>
+    </div>
+
+    <table id="performanceTable">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Subject</th>
+                <th>Marks</th>
+                <th>Grade</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script>
+    const API_URL = "http://localhost:8080/api/performance";
+
+    async function loadData() {
+        try {
+            const response = await fetch(API_URL);
+            const data = await response.json();
+            const tbody = document.querySelector("#performanceTable tbody");
+            tbody.innerHTML = "";
+
+            data.forEach(p => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${p.id}</td>
+                        <td>${p.studentName}</td>
+                        <td>${p.subject}</td>
+                        <td>${p.marks}</td>
+                        <td><span class="grade-box">${p.grade}</span></td>
+                        <td><button class="btn-del" onclick="deleteData(${p.id})">Delete</button></td>
+                    </tr>`;
+            });
+        } catch (err) {
+            console.error("Error loading data:", err);
+        }
+    }
+
+    async function saveData() {
+        const name = document.getElementById("name").value;
+        const sub = document.getElementById("subject").value;
+        const marks = document.getElementById("marks").value;
+
+        if(!name || !sub || !marks) return alert("Please fill all fields");
+
+        const payload = {
+            studentName: name,
+            subject: sub,
+            marks: parseInt(marks)
+        };
+
+        await fetch(API_URL + "/add", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        document.getElementById("name").value = "";
+        document.getElementById("subject").value = "";
+        document.getElementById("marks").value = "";
+        
+        loadData();
+    }
+    async function deleteData(id) {
+        if(confirm("Are you sure?")) {
+            await fetch(`${API_URL}/delete/${id}`, { method: "DELETE" });
+            loadData();
+        }
+    }
+
+    loadData();
+</script>
+
+</body>
+</html>
